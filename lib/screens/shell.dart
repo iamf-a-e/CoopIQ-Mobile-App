@@ -7,9 +7,28 @@ import 'diagnose_screen.dart';
 import 'flock_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
+import 'vet_registration_screen.dart';
 
-class Shell extends StatelessWidget {
+class Shell extends StatefulWidget {
   const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  @override
+  void initState() {
+    super.initState();
+    // Someone who said "I'm a vet" during first-run setup goes straight to
+    // the vet registration form, once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final s = AppState.instance;
+      if (!mounted || !s.startVetSignup) return;
+      s.startVetSignup = false;
+      if (s.vet != null) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VetRegistrationScreen()));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

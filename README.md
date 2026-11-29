@@ -1,7 +1,12 @@
 # CoopIQ (Flutter)
 
 Poultry and livestock health app for urbanmunda.com. Structure follows DawaMom:
-Home, Ask (grounded chat), Diagnose (computer vision), Flock, Agrovet.
+Home, Ask (grounded chat), Diagnose (computer vision), Flock, Vet.
+
+The Vet tab is a marketplace of independent vets: vets register and are approved by an
+admin, farmers pick a vet or send a request to any available vet, the farmer pays the vet
+directly and CoopIQ takes a commission from the vet's wallet. Sign-in is by a one-time code
+sent by SMS, phone call or email. Setup steps are in `SUPABASE_SETUP.md`.
 
 ## First run
 
@@ -9,7 +14,8 @@ Home, Ask (grounded chat), Diagnose (computer vision), Flock, Agrovet.
 unzip coopiq_flutter.zip && cd coopiq
 flutter create --org africa.coopiq --project-name coopiq .   # adds android/ and ios/, keeps lib/
 flutter pub get
-flutter run --dart-define=GEMINI_API_KEY=YOUR_KEY --dart-define=AGROVET_WHATSAPP=260XXXXXXXXX
+cp config/env.example.json config/env.json   # then fill in the Supabase URL and anon key
+flutter run
 ```
 
 ## Platform setup after `flutter create`
@@ -37,6 +43,16 @@ Android, `android/app/src/main/AndroidManifest.xml`, inside `<manifest>`:
 - `screens/diagnose_screen.dart`: the CV tab (camera or upload, subject picker, notes, result card, escalate to agrovet, history).
 - `core/models.dart`: broiler vaccination schedule, taken from the grounding file.
 - `core/theme.dart`: all colors. Replace with the exact hex values from the website CSS.
+- `screens/auth_screen.dart`: sign in with a code (SMS, call or email), or email and password.
+  `screens/onboarding_screen.dart` asks new accounts for a name and farmer or vet.
+- `screens/agrovet_screen.dart` and `screens/vet_directory_screen.dart`: the farmer side of the
+  vet marketplace. `screens/vet_registration_screen.dart`, `screens/vet_dashboard_screen.dart`
+  and `screens/vet_wallet.dart`: the vet side. `screens/admin_screen.dart`: approvals, top-ups
+  and commission.
+- `services/market_db.dart` and `core/market.dart`: marketplace calls and models. The rules
+  (who can accept what, commission, wallet limits) are database functions in
+  `supabase/migrations/20261129000100_vet_marketplace.sql`.
+- `supabase/functions/send-sms-hook`: sends sign-in codes by SMS or phone call through Twilio.
 
 ## Before shipping
 

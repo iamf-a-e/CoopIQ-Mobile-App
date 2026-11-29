@@ -1,3 +1,4 @@
+import 'strings_market.dart';
 import 'strings_screens.dart';
 
 /// All translatable text for the app.
@@ -37,7 +38,7 @@ class Strings {
   }
 
   static const Map<String, Map<String, String>> _all = {
-    'en': {..._en, ...ScreenStrings.en},
+    'en': {..._en, ...ScreenStrings.en, ...MarketStrings.en},
     'bem': {..._bem, ...ScreenStrings.bem},
     'nya': {..._nya, ...ScreenStrings.nya},
     'tog': {..._tog, ...ScreenStrings.tog},

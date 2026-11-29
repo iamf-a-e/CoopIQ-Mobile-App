@@ -57,7 +57,7 @@ class ScreenStrings {
     'vax_water_note':
         'Never use water with chlorine or tap chemicals for vaccines. Use borehole water, or let tap water stand uncovered for 24 hours first.',
     // vet
-    'agrovet_intro': 'Not sure, or a serious case? A CoopIQ vet can advise by message or visit the farm.',
+    'agrovet_intro': 'Get advice from an independent vet by phone or WhatsApp, or book a farm visit. You pay the vet directly.',
     'farm_visit': 'Farm visit',
     'name': 'Name',
     'farm_location': 'Farm location',
