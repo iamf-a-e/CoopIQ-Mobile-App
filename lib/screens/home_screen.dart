@@ -3,12 +3,14 @@ import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../services/inbox.dart';
 import '../services/rag_service.dart';
 import 'chat_screen.dart';
 import 'coop_logo.dart';
 import 'library_screen.dart';
+import 'market_widgets.dart';
 import 'notifications_screen.dart';
-//import 'inbox_screen.dart';
+import 'vet_dashboard_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -39,9 +41,9 @@ class HomeScreen extends StatelessWidget {
       children: [
         // Header: big logo with bell and profile on the right, greeting underneath
         ListenableBuilder(
-          listenable: Listenable.merge([s, Settings.instance]),
+          listenable: Listenable.merge([s, Settings.instance, Inbox.instance]),
           builder: (context, _) {
-            final hasAlert = Settings.instance.remindersOn && s.nextVax != null;
+            final hasAlert = (Settings.instance.remindersOn && s.nextVax != null) || Inbox.instance.unread > 0;
             final outline = Theme.of(context).colorScheme.outlineVariant;
             return Row(children: [
               // Logo flush with the left edge, like the profile circle on the right.
@@ -134,6 +136,10 @@ class HomeScreen extends StatelessWidget {
               label: Text(context.tr('check_photo')),
             ),
           ]),
+        ),
+        ListenableBuilder(
+          listenable: s,
+          builder: (context, _) => s.vet == null ? const SizedBox.shrink() : const _VetCard(),
         ),
         const SizedBox(height: 18),
         Row(children: [
@@ -231,4 +237,52 @@ class _Action extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// For vets: their status and the way into the vet dashboard.
+class _VetCard extends StatelessWidget {
+  const _VetCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final vet = AppState.instance.vet!;
+    final t = Theme.of(context).textTheme;
+    final String sub;
+    if (vet.approved) {
+      sub = context.tr(vet.isOnline ? 'home_vet_online' : 'home_vet_offline');
+    } else if (vet.pending) {
+      sub = context.tr('vd_pending_sub');
+    } else if (vet.rejected) {
+      sub = context.tr('pf_vet_fix');
+    } else {
+      sub = context.tr('vd_suspended_sub');
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VetDashboardScreen())),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              Icon(Icons.medical_services_outlined, color: context.brand, size: 30),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(context.tr('vd_title'), style: t.titleMedium)),
+                    StatusChip(vet.approved ? (vet.isOnline ? 'online' : 'offline') : vet.status),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(sub, style: t.bodyMedium?.copyWith(color: context.muted)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }

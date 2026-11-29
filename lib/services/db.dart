@@ -47,6 +47,20 @@ class Db {
   Future<Map<String, dynamic>?> profile() =>
       _c.from('profiles').select().eq('id', uid).maybeSingle();
 
+  /// Creates the profile row from the sign-in account if it is missing
+  /// (accounts made before profiles were created automatically).
+  Future<void> ensureProfile() async {
+    await _c.rpc('ensure_my_profile');
+  }
+
+  /// Whether this account has answered the first-run questions (farmer or
+  /// vet). Kept in the account's metadata, so it follows them to any device.
+  bool get onboarded => _c.auth.currentUser?.userMetadata?['onboarded'] == true;
+
+  Future<void> markOnboarded() async {
+    await _c.auth.updateUser(UserAttributes(data: {'onboarded': true}));
+  }
+
   Future<void> updateProfile(Map<String, dynamic> values) async {
     await _c.from('profiles').update(values).eq('id', uid);
   }
@@ -172,6 +186,8 @@ class Db {
     required bool urgent,
     required String details,
     String? diagnosisId,
+    String? requestedVetId,
+    String? province,
   }) async {
     await _c.from('consultations').insert({
       'requester_id': uid,
@@ -181,6 +197,8 @@ class Db {
       'urgency': urgent ? 'urgent' : 'standard',
       'details': details,
       'diagnosis_id': diagnosisId,
+      'requested_vet_id': requestedVetId,
+      'province': province,
     });
   }
 
@@ -194,6 +212,8 @@ class Db {
     DateTime? preferredDate,
     String? notes,
     String? diagnosisId,
+    String? requestedVetId,
+    String? province,
   }) async {
     await _c.from('farm_visits').insert({
       'requester_id': uid,
@@ -206,6 +226,8 @@ class Db {
       'preferred_date': preferredDate == null ? null : _ds(preferredDate),
       'notes': (notes == null || notes.isEmpty) ? null : notes,
       'diagnosis_id': diagnosisId,
+      'requested_vet_id': requestedVetId,
+      'province': province,
     });
   }
 }

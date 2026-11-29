@@ -5,6 +5,7 @@ build/
 *.iml
 .idea/
 env.json
+config/env.json
 *.keystore
 *.jks
 android/key.properties

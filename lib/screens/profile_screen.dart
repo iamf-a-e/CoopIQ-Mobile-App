@@ -3,8 +3,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import 'admin_screen.dart';
 import 'language_sheet.dart';
+import 'market_widgets.dart';
 import 'profile_pages.dart';
+import 'vet_dashboard_screen.dart';
+import 'vet_registration_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -22,9 +26,11 @@ class ProfileScreen extends StatelessWidget {
       builder: (context, _) {
         final user = Supabase.instance.client.auth.currentUser;
         final meta = user?.userMetadata ?? const <String, dynamic>{};
-        final fullName = (meta['full_name'] ?? '').toString().trim();
-        final name = fullName.isNotEmpty ? fullName : s.firstName;
-        final email = user?.email ?? '';
+        final metaName = (meta['full_name'] ?? '').toString().trim();
+        final name = s.fullName.trim().isNotEmpty ? s.fullName.trim() : metaName;
+        // Accounts made with a phone code have no email; show the number instead.
+        final email = (user?.email ?? '').isNotEmpty ? user!.email! : s.phone;
+        final vet = s.vet;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
@@ -80,6 +86,56 @@ class ProfileScreen extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 20),
+
+            // Vet practice
+            _Section(context.tr('sec_vet')),
+            Card(
+              child: Column(children: [
+                if (vet == null)
+                  ListTile(
+                    leading: Icon(Icons.medical_services_outlined, color: context.brand),
+                    title: Text(context.tr('pf_become_vet')),
+                    subtitle: Text(context.tr('pf_become_vet_sub')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _go(context, const VetRegistrationScreen()),
+                  )
+                else ...[
+                  ListTile(
+                    leading: Icon(Icons.dashboard_outlined, color: context.brand),
+                    title: Text(context.tr('vd_title')),
+                    subtitle: Text(vet.displayName),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      StatusChip(vet.status),
+                      const Icon(Icons.chevron_right),
+                    ]),
+                    onTap: () => _go(context, const VetDashboardScreen()),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: Icon(Icons.edit_outlined, color: context.brand),
+                    title: Text(context.tr('vd_edit_profile')),
+                    subtitle: vet.rejected ? Text(context.tr('pf_vet_fix')) : null,
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _go(context, const VetRegistrationScreen()),
+                  ),
+                ],
+              ]),
+            ),
+            const SizedBox(height: 20),
+
+            if (s.isAdmin) ...[
+              _Section(context.tr('sec_admin')),
+              Card(
+                child: ListTile(
+                  leading: Icon(Icons.admin_panel_settings_outlined, color: context.brand),
+                  title: Text(context.tr('ad_title')),
+                  subtitle: Text(context.tr('pf_admin_sub')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _go(context, const AdminScreen()),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
 
             // Account
             _Section(context.tr('sec_account')),

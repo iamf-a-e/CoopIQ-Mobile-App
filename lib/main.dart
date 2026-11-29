@@ -6,6 +6,7 @@ import 'core/config.dart';
 import 'core/settings.dart';
 import 'core/theme.dart';
 import 'screens/auth_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'screens/shell.dart';
 import 'screens/skeleton_screen.dart';
@@ -19,8 +20,9 @@ final recoveryPending = ValueNotifier<bool>(false);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppConfig.load();
   await Settings.instance.load();
-  
+
   if (AppConfig.supabaseUrl.isEmpty || AppConfig.supabaseAnonKey.isEmpty) {
     runApp(const _SetupError());
     return;
@@ -111,15 +113,24 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     // Shimmering placeholder while the user's data loads, then a short fade into the app.
-    final Widget page;
-    if (_session == null) {
-      page = const AuthScreen(key: ValueKey('auth'));
-    } else if (!_ready) {
-      page = const HomeSkeleton(key: ValueKey('skeleton'));
-    } else {
-      page = const Shell(key: ValueKey('shell'));
-    }
-    return AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: page);
+    // A new account from a sign-in code has no name yet, so it gets the short
+    // first-run form before the app.
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final Widget page;
+        if (_session == null) {
+          page = const AuthScreen(key: ValueKey('auth'));
+        } else if (!_ready) {
+          page = const HomeSkeleton(key: ValueKey('skeleton'));
+        } else if (AppState.instance.needsOnboarding) {
+          page = const OnboardingScreen(key: ValueKey('onboarding'));
+        } else {
+          page = const Shell(key: ValueKey('shell'));
+        }
+        return AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: page);
+      },
+    );
   }
 }
 
@@ -132,7 +143,7 @@ class _SetupError extends StatelessWidget {
             padding: const EdgeInsets.all(28),
             child: Center(
               child: Text(
-                'Supabase is not configured.\n\nRun with:\nflutter run --dart-define-from-file=env.json\n\nSee env.example.json for the keys.',
+                'Supabase is not configured.\n\nCopy config/env.example.json to config/env.json, fill in the Supabase URL and anon key, then run flutter run again.',
                 textAlign: TextAlign.center,
               ),
             ),
