@@ -151,8 +151,7 @@ class ScreenStrings {
     'overdue': 'Wachedwa',
     'vax_water_note':
         'Musagwiritse ntchito madzi a chlorine kapena mankhwala a mpopi popereka katemera. Gwiritsani ntchito madzi a pa chitsime (borehole), kapena asiyeni madzi a mpopi kuima osaphimbidwa kwa maola 24 kaye.',
-    'agrovet_intro':
-        'Simukudziwa, kapena ndi vuto lalikulu? Vet wa CoopIQ angakulangizeni pa uthenga kapena kubwera ku famu.',
+    'agrovet_intro': 'Pezani uphungu kwa vet wodziimira payekha pa foni kapena WhatsApp, kapena pemphani kuti abwere ku famu. Mumalipira vet mwachindunji.',
     'farm_visit': 'Kuyendera famu',
     'name': 'Dzina',
     'farm_location': 'Malo a famu',

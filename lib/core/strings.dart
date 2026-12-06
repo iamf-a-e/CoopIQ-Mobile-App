@@ -1,11 +1,14 @@
 import 'strings_market.dart';
 import 'strings_screens.dart';
+import 'strings_translated.dart';
 
 /// All translatable text for the app.
 ///
 /// English is the base. Any key missing in another language falls back to
 /// English, so a half-translated language never shows blanks or raw keys.
-/// Bemba, Tonga and Lozi are first drafts: have a native speaker review them.
+/// Every screen is translated into all five languages. Most of the Nyanja,
+/// Bemba, Tonga and Lozi text (strings_translated.dart) is a first draft:
+/// have a native speaker review it.
 class Lang {
   final String code, name;
   const Lang(this.code, this.name);
@@ -39,10 +42,10 @@ class Strings {
 
   static const Map<String, Map<String, String>> _all = {
     'en': {..._en, ...ScreenStrings.en, ...MarketStrings.en},
-    'bem': {..._bem, ...ScreenStrings.bem},
-    'nya': {..._nya, ...ScreenStrings.nya},
-    'tog': {..._tog, ...ScreenStrings.tog},
-    'loz': {..._loz, ...ScreenStrings.loz},
+    'bem': {..._bem, ...ScreenStrings.bem, ...TranslatedStrings.bem},
+    'nya': {..._nya, ...ScreenStrings.nya, ...TranslatedStrings.nya},
+    'tog': {..._tog, ...ScreenStrings.tog, ...TranslatedStrings.tog},
+    'loz': {..._loz, ...ScreenStrings.loz, ...TranslatedStrings.loz},
   };
 
   // ───────────────────────── English (base) ─────────────────────────

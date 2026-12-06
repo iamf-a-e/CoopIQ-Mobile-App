@@ -8,8 +8,9 @@
    4. `20261129000000_vet_marketplace_status.sql` (must run on its own, before the next one)
    5. `20261129000100_vet_marketplace.sql`
    6. `20261130000000_profiles_for_everyone.sql` (creates profiles for older accounts that have none)
+   7. `20261206000000_money_records.sql` (record keeping for farmers and vets)
 
-   On a project that already has the first three, run 4, 5 and 6 in that order.
+   On a project that already has the first six, run only 7.
    With the Supabase CLI, `supabase db push` runs them in order for you.
 
 2. **Auth settings.** See "Sign-in codes" below. While developing, you can switch off
@@ -107,6 +108,18 @@ in **Admin > Vets**.
 Vets who had the old `agrovet` role keep it. That role still lets them see and update all
 requests from the Supabase dashboard. To have them work through the app like everyone
 else, ask them to register as vets and approve them.
+
+## Record keeping
+
+Farmers open **Farm records** from Home, or **Batch costs and sales** on the Flock tab.
+They add what they spend (feed, medicine, antibiotics, vaccines, vitamins and boosters,
+chicks, labour, transport and more) and what they earn from sales, optionally linked to a
+batch, and see totals, where the money went and the cost per bird. Fees for finished
+CoopIQ vet requests are added for them.
+
+Vets see an **Earnings** tab in the Vet dashboard. Fees from finished CoopIQ jobs and
+CoopIQ's commission appear there by themselves; vets add medicine they sold, travel they
+charged and their own costs to see what they really make.
 
 ## Quick test
 

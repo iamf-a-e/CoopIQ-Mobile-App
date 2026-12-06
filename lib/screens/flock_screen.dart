@@ -4,6 +4,7 @@ import '../core/models.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../services/rag_service.dart';
+import 'records_screen.dart';
 
 class FlockScreen extends StatelessWidget {
   const FlockScreen({super.key});
@@ -143,6 +144,11 @@ class FlockScreen extends StatelessWidget {
               ]),
             ),
           ),
+          if (s.flock != null) ...[
+            const SizedBox(height: 12),
+            // Feed, medicine and other costs for this batch, and cost per bird.
+            BatchCostCard(key: ValueKey(s.flock!.id), batchId: s.flock!.id, birds: s.flock!.birds),
+          ],
           const SizedBox(height: 22),
           Text(context.tr('vax_schedule'), style: t.titleLarge),
           if (s.flock != null) ...[

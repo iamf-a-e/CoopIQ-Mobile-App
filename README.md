@@ -53,6 +53,9 @@ Android, `android/app/src/main/AndroidManifest.xml`, inside `<manifest>`:
   (who can accept what, commission, wallet limits) are database functions in
   `supabase/migrations/20261129000100_vet_marketplace.sql`.
 - `supabase/functions/send-sms-hook`: sends sign-in codes by SMS or phone call through Twilio.
+- `screens/records_screen.dart`, `core/records.dart` and `services/records_db.dart`: record keeping
+  (farm spending and sales, vet earnings). `core/strings_translated.dart` holds the Nyanja, Bemba,
+  Tonga and Lozi text, generated from first drafts for native speakers to review.
 
 ## Before shipping
 

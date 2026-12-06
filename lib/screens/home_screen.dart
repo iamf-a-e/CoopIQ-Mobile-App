@@ -10,6 +10,7 @@ import 'coop_logo.dart';
 import 'library_screen.dart';
 import 'market_widgets.dart';
 import 'notifications_screen.dart';
+import 'records_screen.dart';
 import 'vet_dashboard_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -196,6 +197,9 @@ class HomeScreen extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: 14),
+        // What the farm has spent this month; opens the full records.
+        const FarmRecordsCard(),
         if (tip != null) ...[
           const SizedBox(height: 14),
           Card(
