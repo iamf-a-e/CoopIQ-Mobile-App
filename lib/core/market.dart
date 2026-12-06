@@ -3,6 +3,12 @@
 /// supabase/migrations/20261129000100_vet_marketplace.sql.
 library;
 
+import 'settings.dart';
+import 'strings.dart';
+
+/// Text in the person's chosen language, for helpers that have no context.
+String _t(String key, [Map<String, String>? args]) => Strings.lookup(Settings.instance.lang, key, args);
+
 /// Zambia's ten provinces. Vets say which ones they cover for farm visits and
 /// farmers say where the farm is.
 const zambiaProvinces = [
@@ -26,15 +32,21 @@ const vetSpecies = {
   'pigs': 'sp_pigs',
 };
 
-/// Ways a vet can pay CoopIQ for a wallet top-up. Database value -> label.
+/// Ways a vet can pay CoopIQ for a wallet top-up. Database value -> brand
+/// name, or a translation key for the ones that are not brands.
 const topupMethods = {
   'mtn_momo': 'MTN MoMo',
   'airtel_money': 'Airtel Money',
   'zamtel_kwacha': 'Zamtel Kwacha',
-  'bank': 'Bank transfer',
-  'cash': 'Cash',
-  'other': 'Other',
+  'bank': 'topup_bank',
+  'cash': 'topup_cash',
+  'other': 'topup_other',
 };
+
+String topupMethodLabel(String method) {
+  final v = topupMethods[method] ?? method;
+  return v.startsWith('topup_') ? _t(v) : v;
+}
 
 double? _num(dynamic v) {
   if (v == null) return null;
@@ -93,20 +105,23 @@ String money(double? amount, [String? currency]) {
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/// "Tue 3 Dec"
-String shortDate(DateTime d) => '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+/// "Tue 3 Dec" in English. Other languages get "3/12/2026", the same numeric
+/// style the app uses elsewhere, rather than English day and month names.
+String shortDate(DateTime d) => Settings.instance.lang == 'en'
+    ? '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}'
+    : '${d.day}/${d.month}/${d.year}';
 
 /// "Tue 3 Dec, 14:30"
 String shortDateTime(DateTime d) =>
     '${shortDate(d)}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-/// "5 min ago", "3 h ago", "2 d ago"
+/// "5 min ago", "3 h ago", "2 d ago", in the chosen language.
 String timeAgo(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'now';
-  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-  if (d.inHours < 24) return '${d.inHours} h ago';
-  if (d.inDays < 30) return '${d.inDays} d ago';
+  if (d.inMinutes < 1) return _t('time_now');
+  if (d.inMinutes < 60) return _t('time_min_ago', {'n': '${d.inMinutes}'});
+  if (d.inHours < 24) return _t('time_h_ago', {'n': '${d.inHours}'});
+  if (d.inDays < 30) return _t('time_d_ago', {'n': '${d.inDays}'});
   return shortDate(t);
 }
 
@@ -525,7 +540,7 @@ class Topup {
     required this.createdAt,
   });
 
-  String get methodLabel => topupMethods[method] ?? method;
+  String get methodLabel => topupMethodLabel(method);
 
   factory Topup.fromRow(Map<String, dynamic> r) {
     final vet = r['vets'];

@@ -46,7 +46,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final k = n.kind;
     final Widget? page;
     if (k.startsWith('vet_') || k.startsWith('wallet')) {
-      page = VetDashboardScreen(initialTab: k.startsWith('wallet') ? 3 : (k == 'vet_request_cancelled' ? 2 : 0));
+      page = VetDashboardScreen(initialTab: k.startsWith('wallet') ? walletTab : (k == 'vet_request_cancelled' ? 2 : 0));
     } else if (k.startsWith('admin_')) {
       page = AdminScreen(initialTab: k == 'admin_topup' ? 1 : 0);
     } else if (k.startsWith('request') || k.startsWith('visit')) {

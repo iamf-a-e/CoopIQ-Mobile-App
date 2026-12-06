@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import '../core/app_state.dart';
 import '../core/market.dart';
+import '../core/records.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../services/inbox.dart';
 import '../services/market_db.dart';
 import 'market_widgets.dart';
+import 'records_screen.dart';
 import 'storage_image.dart';
 import 'vet_registration_screen.dart';
 import 'vet_wallet.dart';
 
 /// Where an independent vet works: go online, accept requests, follow jobs
 /// through to done, and keep the wallet topped up.
+/// Tab positions, for links into the dashboard.
+const earningsTab = 3;
+const walletTab = 4;
+
 class VetDashboardScreen extends StatefulWidget {
   final int initialTab;
   const VetDashboardScreen({super.key, this.initialTab = 0});
@@ -21,7 +27,7 @@ class VetDashboardScreen extends StatefulWidget {
 }
 
 class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 4, vsync: this, initialIndex: widget.initialTab);
+  late final TabController _tabs = TabController(length: 5, vsync: this, initialIndex: (widget.initialTab < 0 || widget.initialTab > 4) ? 0 : widget.initialTab);
 
   List<OpenRequest> _open = const [];
   List<VetJob> _active = const [];
@@ -209,6 +215,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
                 Tab(text: _open.isEmpty ? context.tr('vd_tab_new') : '${context.tr('vd_tab_new')} (${_open.length})'),
                 Tab(text: _active.isEmpty ? context.tr('vd_tab_active') : '${context.tr('vd_tab_active')} (${_active.length})'),
                 Tab(text: context.tr('vd_tab_done')),
+                Tab(text: context.tr('vd_tab_earnings')),
                 Tab(text: context.tr('vd_tab_wallet')),
               ],
             ),
@@ -219,6 +226,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
                   _newTab(vet),
                   _activeTab(),
                   _doneTab(),
+                  const RecordsView(book: Book.vet),
                   VetWalletTab(wallet: _wallet, onChanged: _refresh),
                 ]),
         );
@@ -276,7 +284,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
           leading: Icon(Icons.account_balance_wallet_outlined, color: context.danger),
           title: Text(context.tr('vd_paused'), style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(context.tr('vd_paused_sub', {'balance': money(w.balance, w.currency)})),
-          trailing: TextButton(onPressed: () => _tabs.animateTo(3), child: Text(context.tr('vw_topup'))),
+          trailing: TextButton(onPressed: () => _tabs.animateTo(walletTab), child: Text(context.tr('vw_topup'))),
         ),
       ));
     }

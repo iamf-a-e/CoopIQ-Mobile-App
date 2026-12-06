@@ -262,7 +262,7 @@ class _TopupSheetState extends State<_TopupSheet> {
             value: _method,
             decoration: InputDecoration(labelText: context.tr('vw_method')),
             items: [
-              for (final e in topupMethods.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+              for (final m in topupMethods.keys) DropdownMenuItem(value: m, child: Text(topupMethodLabel(m))),
             ],
             onChanged: (v) => setState(() => _method = v ?? 'mtn_momo'),
           ),
