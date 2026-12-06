@@ -90,8 +90,13 @@ Any signed-in user can apply to be a vet from **Profile > Register as a vet** (o
 choosing "I'm a vet" when they first sign in). They give a licence number and a photo of
 their licence, where they work, which animals they treat and their own fees.
 
+From then on the app shows them the vet layout instead of the farm tabs: **Home** (online
+switch, new requests, jobs in progress, next visit, earnings and wallet), **Diagnose**,
+**Jobs** (New, Active, Done), **Money** (Earnings and Wallet) and **Profile**. While the
+application waits for approval, Home says so.
+
 1. An admin opens **Profile > Admin > Vets**, checks the licence and approves.
-2. The vet goes online in the **Vet dashboard**. Farmers can pick them by name in the
+2. The vet goes online from their Home (or the Jobs tab). Farmers can pick them by name in the
    Vet tab, or send a request to "any available vet". Open requests go to every approved,
    online vet who offers that service (and, for farm visits, covers the farm's province).
    The first to accept gets the job and the farmer's phone number.
@@ -117,7 +122,7 @@ chicks, labour, transport and more) and what they earn from sales, optionally li
 batch, and see totals, where the money went and the cost per bird. Fees for finished
 CoopIQ vet requests are added for them.
 
-Vets see an **Earnings** tab in the Vet dashboard. Fees from finished CoopIQ jobs and
+Vets see their earnings under **Money > Earnings**, and this month's total on Home. Fees from finished CoopIQ jobs and
 CoopIQ's commission appear there by themselves; vets add medicine they sold, travel they
 charged and their own costs to see what they really make.
 

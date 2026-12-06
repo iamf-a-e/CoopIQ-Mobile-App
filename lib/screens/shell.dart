@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import '../core/app_state.dart';
 import '../core/settings.dart';
+import '../core/vet_desk.dart';
 import 'agrovet_screen.dart';
 import 'chat_screen.dart';
 import 'diagnose_screen.dart';
 import 'flock_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
+import 'vet_dashboard_screen.dart';
+import 'vet_home_screen.dart';
+import 'vet_money_screen.dart';
 import 'vet_registration_screen.dart';
 
 class Shell extends StatefulWidget {
@@ -16,6 +20,9 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
+  /// Whether the vet layout was showing last time, to notice a switch.
+  bool? _wasVet;
+
   @override
   void initState() {
     super.initState();
@@ -34,8 +41,22 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final s = AppState.instance;
     return ListenableBuilder(
-      listenable: s,
-      builder: (context, _) => Scaffold(
+      listenable: Listenable.merge([s, VetDesk.instance]),
+      builder: (context, _) {
+        final vet = s.isVet;
+        // Someone who has just registered as a vet starts on the vet Home,
+        // where their application status shows. The tab numbers mean
+        // different screens in the two layouts.
+        if (_wasVet != null && _wasVet != vet) s.tab = VetTabs.home;
+        _wasVet = vet;
+        return vet ? _vetLayout(context, s) : _farmerLayout(context, s);
+      },
+    );
+  }
+
+  /// Farmers: Home, Diagnose, Flock, Vet and Profile.
+  Widget _farmerLayout(BuildContext context, AppState s) => Scaffold(
+        key: const ValueKey('farmer-layout'),
         body: SafeArea(
           child: IndexedStack(index: s.tab, children: const [
             HomeScreen(),
@@ -74,6 +95,57 @@ class _ShellState extends State<Shell> {
                 label: context.tr('nav_profile')),
           ],
         ),
+      );
+
+  /// Vets: their own Home, Diagnose, Jobs, Money and Profile. No farm tabs.
+  Widget _vetLayout(BuildContext context, AppState s) {
+    final newRequests = VetDesk.instance.open.length;
+    return Scaffold(
+      key: const ValueKey('vet-layout'),
+      body: SafeArea(
+        child: IndexedStack(index: s.tab, children: const [
+          VetHomeScreen(),
+          DiagnoseScreen(),
+          VetJobsScreen(),
+          VetMoneyScreen(),
+          ProfileScreen(),
+        ]),
+      ),
+      // Over Home and Diagnose only: on Jobs and Money it would cover buttons.
+      floatingActionButton: s.tab <= VetTabs.diagnose ? _AskBubble(onTap: () => openChat(context)) : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: s.tab,
+        onDestinationSelected: s.go,
+        destinations: [
+          NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: context.tr('nav_home')),
+          NavigationDestination(
+              icon: const Icon(Icons.center_focus_strong_outlined),
+              selectedIcon: const Icon(Icons.center_focus_strong),
+              label: context.tr('nav_diagnose')),
+          NavigationDestination(
+              icon: Badge(
+                isLabelVisible: newRequests > 0,
+                label: Text('$newRequests'),
+                child: const Icon(Icons.assignment_outlined),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: newRequests > 0,
+                label: Text('$newRequests'),
+                child: const Icon(Icons.assignment),
+              ),
+              label: context.tr('nav_jobs')),
+          NavigationDestination(
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: const Icon(Icons.account_balance_wallet),
+              label: context.tr('nav_money')),
+          NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: context.tr('nav_profile')),
+        ],
       ),
     );
   }

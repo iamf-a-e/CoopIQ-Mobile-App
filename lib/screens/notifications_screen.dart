@@ -3,10 +3,10 @@ import '../core/app_state.dart';
 import '../core/market.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../core/vet_desk.dart';
 import '../services/inbox.dart';
 import 'admin_screen.dart';
 import 'profile_pages.dart';
-import 'vet_dashboard_screen.dart';
 
 IconData _icon(String kind) {
   if (kind.startsWith('visit')) return Icons.home_work_outlined;
@@ -43,20 +43,32 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _open(AppNotification n) {
+    final s = AppState.instance;
     final k = n.kind;
-    final Widget? page;
-    if (k.startsWith('vet_') || k.startsWith('wallet')) {
-      page = VetDashboardScreen(initialTab: k.startsWith('wallet') ? walletTab : (k == 'vet_request_cancelled' ? 2 : 0));
-    } else if (k.startsWith('admin_')) {
-      page = AdminScreen(initialTab: k == 'admin_topup' ? 1 : 0);
-    } else if (k.startsWith('request') || k.startsWith('visit')) {
-      AppState.instance.go(3); // the Vet tab lists the farmer's requests
+    if (k.startsWith('admin_')) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => AdminScreen(initialTab: k == 'admin_topup' ? 1 : 0)));
+      return;
+    }
+    if (s.isVet) {
+      // Vets: back to their tabs, on the view the notification is about.
+      if (k.startsWith('wallet')) {
+        s.openVetMoney(VetTabs.moneyWallet);
+      } else if (k == 'vet_request_cancelled') {
+        s.openVetJobs(VetTabs.jobsDone);
+      } else if (k.startsWith('vet_application')) {
+        s.go(VetTabs.home); // Home shows where the application stands
+      } else if (k.startsWith('vet_')) {
+        s.openVetJobs(VetTabs.jobsNew);
+      } else {
+        return;
+      }
       Navigator.pop(context);
       return;
-    } else {
-      page = null;
     }
-    if (page != null) Navigator.push(context, MaterialPageRoute(builder: (_) => page!));
+    if (k.startsWith('request') || k.startsWith('visit')) {
+      s.go(3); // the Vet tab lists the farmer's requests
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -80,7 +92,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: ListenableBuilder(
         listenable: Listenable.merge([s, Settings.instance, Inbox.instance]),
         builder: (context, _) {
-          final next = Settings.instance.remindersOn ? s.nextVax : null;
+          // Vaccination reminders are for farmers; vets do not keep a flock here.
+          final next = (Settings.instance.remindersOn && !s.isVet) ? s.nextVax : null;
           final items = Inbox.instance.items;
           if (next == null && items.isEmpty) {
             return Center(
