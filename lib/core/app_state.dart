@@ -3,6 +3,7 @@ import '../services/db.dart';
 import '../services/market_db.dart';
 import 'market.dart';
 import 'models.dart';
+import 'vet_desk.dart';
 
 /// In-memory view of the signed-in user's data. Supabase is the source of truth.
 class AppState extends ChangeNotifier {
@@ -10,6 +11,13 @@ class AppState extends ChangeNotifier {
   static final instance = AppState._();
 
   int tab = 0;
+
+  /// Which view the Jobs and Money tabs should show (vets only). [vetNavSeq]
+  /// goes up with every request, so the same view can be asked for twice.
+  int vetJobsView = 0;
+  int vetMoneyView = 0;
+  int vetNavSeq = 0;
+
   int agrovetMode = 0; // 0 = talk to a vet, 1 = farm visit
   String? agrovetPrefill;
   String? agrovetDiagnosisId;
@@ -75,6 +83,9 @@ class AppState extends ChangeNotifier {
 
   void reset() {
     tab = 0;
+    vetJobsView = 0;
+    vetMoneyView = 0;
+    VetDesk.instance.reset();
     agrovetMode = 0;
     agrovetPrefill = null;
     agrovetDiagnosisId = null;
@@ -106,6 +117,10 @@ class AppState extends ChangeNotifier {
 
   bool get isAdmin => role == 'admin';
   bool get isApprovedVet => vet?.approved ?? false;
+
+  /// Anyone with a vet profile (pending, approved, rejected or paused) uses
+  /// the vet layout: their own Home, Jobs and Money tabs, and no farm tabs.
+  bool get isVet => vet != null;
 
   /// Set once the first-run questions are saved in this session, in case the
   /// account metadata could not be updated.
@@ -184,6 +199,22 @@ class AppState extends ChangeNotifier {
 
   void go(int t) {
     tab = t;
+    notifyListeners();
+  }
+
+  /// Vets: opens the Jobs tab on New, Active or Done (see [VetTabs]).
+  void openVetJobs([int view = VetTabs.jobsNew]) {
+    tab = VetTabs.jobs;
+    vetJobsView = view;
+    vetNavSeq++;
+    notifyListeners();
+  }
+
+  /// Vets: opens the Money tab on Earnings or Wallet (see [VetTabs]).
+  void openVetMoney([int view = VetTabs.moneyEarnings]) {
+    tab = VetTabs.money;
+    vetMoneyView = view;
+    vetNavSeq++;
     notifyListeners();
   }
 

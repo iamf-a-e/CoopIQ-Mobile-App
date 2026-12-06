@@ -22,11 +22,19 @@ class RecordsScreen extends StatelessWidget {
 }
 
 /// Totals, where the money went and every entry for one book. Used as a
-/// screen for farmers and as the Earnings tab in the vet dashboard.
+/// screen for farmers and as the Earnings view in the vet's Money tab.
 class RecordsView extends StatefulWidget {
   final Book book;
   final String? batchId;
-  const RecordsView({super.key, required this.book, this.batchId});
+
+  /// Reloads the list whenever this fires (vets: after jobs reload, since
+  /// finished jobs and CoopIQ fees appear here by themselves).
+  final Listenable? reloadOn;
+
+  /// Called after a record is added, changed or deleted.
+  final VoidCallback? onChanged;
+
+  const RecordsView({super.key, required this.book, this.batchId, this.reloadOn, this.onChanged});
 
   @override
   State<RecordsView> createState() => _RecordsViewState();
@@ -43,6 +51,7 @@ class _RecordsViewState extends State<RecordsView> {
   @override
   void initState() {
     super.initState();
+    widget.reloadOn?.addListener(_reloadFromOutside);
     if (_farm) {
       RecordsDb.i.batches().then((b) {
         if (mounted) setState(() => _batches = b);
@@ -50,6 +59,25 @@ class _RecordsViewState extends State<RecordsView> {
         debugPrint('Could not load batches: $e');
       });
     }
+  }
+
+  @override
+  void didUpdateWidget(covariant RecordsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadOn != widget.reloadOn) {
+      oldWidget.reloadOn?.removeListener(_reloadFromOutside);
+      widget.reloadOn?.addListener(_reloadFromOutside);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.reloadOn?.removeListener(_reloadFromOutside);
+    super.dispose();
+  }
+
+  void _reloadFromOutside() {
+    if (mounted) _reload();
   }
 
   Future<List<MoneyEntry>> _load() {
@@ -95,7 +123,14 @@ class _RecordsViewState extends State<RecordsView> {
     );
     if (changed != null && mounted) {
       showSnack(context, context.tr(changed == 'deleted' ? 'rec_deleted' : 'rec_saved'));
-      _reload();
+      final onChanged = widget.onChanged;
+      // When someone else reloads the data, this list reloads with it.
+      if (onChanged != null && widget.reloadOn != null) {
+        onChanged();
+      } else {
+        _reload();
+        onChanged?.call();
+      }
     }
   }
 

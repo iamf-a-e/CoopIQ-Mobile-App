@@ -435,5 +435,22 @@ class MarketStrings {
     'rc_drugs_supplies': 'Drugs and supplies',
     'rc_job_fees': 'CoopIQ jobs',
     'rc_coopiq_fee': 'CoopIQ fee',
+
+    // ── Vet layout: Home, Jobs and Money tabs ──
+    'nav_jobs': 'Jobs',
+    'nav_money': 'Money',
+    'vh_hero_label': 'Your practice',
+    'vh_go_online': 'Go online',
+    'vh_go_offline': 'Go offline',
+    'vh_new_requests': 'New requests',
+    'vh_active_jobs': 'Active jobs',
+    'vh_next_visit': 'Next visit: {when}',
+    'vh_needs_time': 'Visits needing a time: {n}',
+    'vh_needs_time_sub': 'Call the farmer, then set the visit time in Jobs.',
+    'vh_no_visits': 'No farm visits booked',
+    'vh_no_visits_sub': 'Farm visits you accept show here with their time.',
+    'vh_earn_sub': 'This month: {earned} earned, {net} after costs',
+    'vh_earn_empty': 'Your CoopIQ jobs and your own sales show here.',
+    'vh_tip': 'Bird health note',
   };
 }

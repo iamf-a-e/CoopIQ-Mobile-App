@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/app_state.dart';
@@ -33,6 +33,9 @@ class _DiagnoseScreenState extends State<DiagnoseScreen> {
   final _notes = TextEditingController();
   String _subject = subjectToDb.keys.first;
   XFile? _image;
+  // The photo's bytes, read once when it is picked. Previewing from bytes
+  // works on the web as well as on phones.
+  Uint8List? _bytes;
   bool _busy = false;
   Diagnosis? _result;
   String? _error;
@@ -45,13 +48,15 @@ class _DiagnoseScreenState extends State<DiagnoseScreen> {
 
   Future<void> _pick(ImageSource src) async {
     final f = await _picker.pickImage(source: src, maxWidth: 1280, imageQuality: 85);
-    if (f != null) {
-      setState(() {
-        _image = f;
-        _result = null;
-        _error = null;
-      });
-    }
+    if (f == null) return;
+    final bytes = await f.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _image = f;
+      _bytes = bytes;
+      _result = null;
+      _error = null;
+    });
   }
 
   Future<void> _analyze() async {
@@ -67,7 +72,7 @@ class _DiagnoseScreenState extends State<DiagnoseScreen> {
       if (!GeminiService.instance.enabled) {
         throw Exception(signInMsg);
       }
-      final bytes = await img.readAsBytes();
+      final bytes = _bytes ?? await img.readAsBytes();
       final mime = img.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
       final notes = _notes.text.trim();
       final ctx = RagService.instance.search('$_subject disease signs prevention treatment $notes', k: 5);
@@ -126,13 +131,13 @@ class _DiagnoseScreenState extends State<DiagnoseScreen> {
             border: Border.all(color: context.lineColor),
           ),
           clipBehavior: Clip.antiAlias,
-          child: _image == null
+          child: _bytes == null
               ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.add_a_photo_outlined, size: 40, color: context.muted),
                   const SizedBox(height: 8),
                   Text(context.tr('no_photo'), style: t.bodyMedium?.copyWith(color: context.muted)),
                 ])
-              : Image.file(File(_image!.path), fit: BoxFit.cover),
+              : Image.memory(_bytes!, fit: BoxFit.cover),
         ),
       ),
       const SizedBox(height: 12),
@@ -248,7 +253,8 @@ class ResultCard extends StatelessWidget {
               Expanded(child: Text(context.tr('isolate_note'), style: t.bodyMedium)),
             ]),
           ],
-          if (d.escalate) ...[
+          // Vets are the ones farmers are sent to, so they do not get this button.
+          if (d.escalate && !AppState.instance.isVet) ...[
             const SizedBox(height: 16),
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: CoopColors.alert),

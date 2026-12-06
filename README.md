@@ -46,9 +46,12 @@ Android, `android/app/src/main/AndroidManifest.xml`, inside `<manifest>`:
 - `screens/auth_screen.dart`: sign in with a code (SMS, call or email), or email and password.
   `screens/onboarding_screen.dart` asks new accounts for a name and farmer or vet.
 - `screens/agrovet_screen.dart` and `screens/vet_directory_screen.dart`: the farmer side of the
-  vet marketplace. `screens/vet_registration_screen.dart`, `screens/vet_dashboard_screen.dart`
-  and `screens/vet_wallet.dart`: the vet side. `screens/admin_screen.dart`: approvals, top-ups
-  and commission.
+  vet marketplace. The vet side: vets get their own tabs (Home, Diagnose, Jobs, Money,
+  Profile) instead of the farm tabs, chosen in `screens/shell.dart`. Those are
+  `screens/vet_home_screen.dart`, `screens/vet_dashboard_screen.dart` (Jobs),
+  `screens/vet_money_screen.dart` and `screens/vet_wallet.dart`, sharing their data through
+  `core/vet_desk.dart`. Also `screens/vet_registration_screen.dart`.
+  `screens/admin_screen.dart`: approvals, top-ups and commission.
 - `services/market_db.dart` and `core/market.dart`: marketplace calls and models. The rules
   (who can accept what, commission, wallet limits) are database functions in
   `supabase/migrations/20261129000100_vet_marketplace.sql`.

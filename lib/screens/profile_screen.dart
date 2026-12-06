@@ -7,7 +7,6 @@ import 'admin_screen.dart';
 import 'language_sheet.dart';
 import 'market_widgets.dart';
 import 'profile_pages.dart';
-import 'vet_dashboard_screen.dart';
 import 'vet_registration_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -99,26 +98,19 @@ class ProfileScreen extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _go(context, const VetRegistrationScreen()),
                   )
-                else ...[
+                else
+                  // Vets work from their own tabs, so this is their practice
+                  // details: name, approval status and the way to edit them.
                   ListTile(
-                    leading: Icon(Icons.dashboard_outlined, color: context.brand),
-                    title: Text(context.tr('vd_title')),
-                    subtitle: Text(vet.displayName),
+                    leading: VetAvatar(name: vet.displayName, size: 40, online: vet.approved && vet.isOnline),
+                    title: Text(vet.displayName),
+                    subtitle: Text(context.tr(vet.rejected ? 'pf_vet_fix' : 'vd_edit_profile')),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       StatusChip(vet.status),
                       const Icon(Icons.chevron_right),
                     ]),
-                    onTap: () => _go(context, const VetDashboardScreen()),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    leading: Icon(Icons.edit_outlined, color: context.brand),
-                    title: Text(context.tr('vd_edit_profile')),
-                    subtitle: vet.rejected ? Text(context.tr('pf_vet_fix')) : null,
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => _go(context, const VetRegistrationScreen()),
                   ),
-                ],
               ]),
             ),
             const SizedBox(height: 20),

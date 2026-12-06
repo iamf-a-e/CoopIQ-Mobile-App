@@ -1,107 +1,71 @@
 import 'package:flutter/material.dart';
 import '../core/app_state.dart';
 import '../core/market.dart';
-import '../core/records.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
-import '../services/inbox.dart';
+import '../core/vet_desk.dart';
 import '../services/market_db.dart';
 import 'market_widgets.dart';
-import 'records_screen.dart';
 import 'storage_image.dart';
 import 'vet_registration_screen.dart';
-import 'vet_wallet.dart';
 
-/// Where an independent vet works: go online, accept requests, follow jobs
-/// through to done, and keep the wallet topped up.
-/// Tab positions, for links into the dashboard.
-const earningsTab = 3;
-const walletTab = 4;
-
-class VetDashboardScreen extends StatefulWidget {
-  final int initialTab;
-  const VetDashboardScreen({super.key, this.initialTab = 0});
+/// The vet's Jobs tab: open requests to accept, jobs in hand, and finished
+/// jobs. The data comes from [VetDesk], shared with the vet Home and Money tabs.
+class VetJobsScreen extends StatefulWidget {
+  const VetJobsScreen({super.key});
 
   @override
-  State<VetDashboardScreen> createState() => _VetDashboardScreenState();
+  State<VetJobsScreen> createState() => _VetJobsScreenState();
 }
 
-class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 5, vsync: this, initialIndex: (widget.initialTab < 0 || widget.initialTab > 4) ? 0 : widget.initialTab);
+/// A Jobs view index, or New if it is out of range.
+int _view(int v) => (v < 0 || v > 2) ? VetTabs.jobsNew : v;
 
-  List<OpenRequest> _open = const [];
-  List<VetJob> _active = const [];
-  List<VetJob> _done = const [];
-  WalletInfo? _wallet;
-  bool _loading = true;
-  bool _loadFailed = false;
-  bool _togglingOnline = false;
+class _VetJobsScreenState extends State<VetJobsScreen> with SingleTickerProviderStateMixin {
+  final _desk = VetDesk.instance;
+  late final TabController _tabs = TabController(
+    length: 3,
+    vsync: this,
+    initialIndex: _view(AppState.instance.vetJobsView),
+  );
+  // Read in initState, so a request made before this tab was opened is not
+  // mistaken for one already handled.
+  int _seenNav = 0;
   final Set<String> _busy = {};
-  String? _lastInboxId;
 
   @override
   void initState() {
     super.initState();
-    final items = Inbox.instance.items;
-    _lastInboxId = items.isEmpty ? null : items.first.id;
-    Inbox.instance.addListener(_onInbox);
-    _refresh();
+    _seenNav = AppState.instance.vetNavSeq;
+    AppState.instance.addListener(_onNav);
+    _desk.start();
   }
 
   @override
   void dispose() {
-    Inbox.instance.removeListener(_onInbox);
+    AppState.instance.removeListener(_onNav);
     _tabs.dispose();
     super.dispose();
   }
 
-  void _onInbox() {
-    final items = Inbox.instance.items;
-    if (items.isEmpty || items.first.id == _lastInboxId) return;
-    _lastInboxId = items.first.id;
-    final k = items.first.kind;
-    if (k.startsWith('vet_') || k.startsWith('wallet')) _refresh();
-  }
-
-  Future<void> _refresh() async {
-    try {
-      final results = await Future.wait<Object>([
-        MarketDb.i.openRequests(),
-        MarketDb.i.myJobs(done: false),
-        MarketDb.i.myJobs(done: true),
-        MarketDb.i.wallet(),
-      ]);
-      await AppState.instance.refreshVet();
-      if (!mounted) return;
-      setState(() {
-        _open = results[0] as List<OpenRequest>;
-        _active = results[1] as List<VetJob>;
-        _done = results[2] as List<VetJob>;
-        _wallet = results[3] as WalletInfo;
-        _loading = false;
-        _loadFailed = false;
-      });
-    } catch (e) {
-      debugPrint('Vet dashboard load failed: $e');
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _loadFailed = true;
-        });
-      }
-    }
+  /// Home cards and notifications ask for a view (New, Active or Done).
+  void _onNav() {
+    final s = AppState.instance;
+    if (s.vetNavSeq == _seenNav) return;
+    _seenNav = s.vetNavSeq;
+    if (s.tab != VetTabs.jobs) return;
+    final view = _view(s.vetJobsView);
+    if (_tabs.index != view) _tabs.animateTo(view);
   }
 
   Future<void> _setOnline(bool online) async {
-    setState(() => _togglingOnline = true);
+    final done = context.tr(online ? 'vd_now_online' : 'vd_now_offline');
+    final failed = context.tr('err_generic');
     try {
-      await MarketDb.i.setOnline(online);
-      await _refresh();
-      if (mounted) showSnack(context, context.tr(online ? 'vd_now_online' : 'vd_now_offline'));
+      await _desk.setOnline(online);
+      if (mounted) showSnack(context, done);
     } catch (e) {
-      if (mounted) showSnack(context, friendlyError(e, context.tr('err_generic')));
-    } finally {
-      if (mounted) setState(() => _togglingOnline = false);
+      if (mounted) showSnack(context, friendlyError(e, failed));
     }
   }
 
@@ -116,14 +80,14 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
     } catch (e) {
       if (mounted) showSnack(context, friendlyError(e, context.tr('err_generic')));
     }
-    await _refresh();
+    await _desk.refresh();
     if (mounted) setState(() => _busy.remove(id));
     return ok;
   }
 
   Future<void> _accept(OpenRequest r) async {
     final ok = await _act(r.id, () => MarketDb.i.accept(r.kind, r.id), context.tr('vd_accepted'));
-    if (ok && mounted) _tabs.animateTo(1);
+    if (ok && mounted) _tabs.animateTo(VetTabs.jobsActive);
   }
 
   Future<void> _decline(OpenRequest r) async {
@@ -150,7 +114,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
     );
     if (!sure || !mounted) return;
     final ok = await _act(j.id, () => MarketDb.i.complete(j.kind, j.id), context.tr('vd_completed'));
-    if (ok && mounted) _tabs.animateTo(2);
+    if (ok && mounted) _tabs.animateTo(VetTabs.jobsDone);
   }
 
   Future<void> _release(VetJob j) async {
@@ -190,58 +154,57 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return ListenableBuilder(
-      listenable: AppState.instance,
+      listenable: Listenable.merge([AppState.instance, _desk]),
       builder: (context, _) {
         final vet = AppState.instance.vet;
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(context.tr('vd_title')),
-            actions: [
+        final open = _desk.open, active = _desk.active;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
+            child: Row(children: [
+              Expanded(child: Text(context.tr('nav_jobs'), style: t.headlineSmall)),
               IconButton(
                 tooltip: context.tr('vd_edit_profile'),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () async {
                   await Navigator.push(context, MaterialPageRoute(builder: (_) => const VetRegistrationScreen()));
-                  _refresh();
+                  _desk.refresh();
                 },
               ),
-            ],
-            bottom: TabBar(
-              controller: _tabs,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: _open.isEmpty ? context.tr('vd_tab_new') : '${context.tr('vd_tab_new')} (${_open.length})'),
-                Tab(text: _active.isEmpty ? context.tr('vd_tab_active') : '${context.tr('vd_tab_active')} (${_active.length})'),
-                Tab(text: context.tr('vd_tab_done')),
-                Tab(text: context.tr('vd_tab_earnings')),
-                Tab(text: context.tr('vd_tab_wallet')),
-              ],
-            ),
+            ]),
           ),
-          body: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : TabBarView(controller: _tabs, children: [
-                  _newTab(vet),
-                  _activeTab(),
-                  _doneTab(),
-                  const RecordsView(book: Book.vet),
-                  VetWalletTab(wallet: _wallet, onChanged: _refresh),
-                ]),
-        );
+          TabBar(
+            controller: _tabs,
+            tabs: [
+              Tab(text: open.isEmpty ? context.tr('vd_tab_new') : '${context.tr('vd_tab_new')} (${open.length})'),
+              Tab(text: active.isEmpty ? context.tr('vd_tab_active') : '${context.tr('vd_tab_active')} (${active.length})'),
+              Tab(text: context.tr('vd_tab_done')),
+            ],
+          ),
+          Expanded(
+            child: _desk.loading
+                ? const Center(child: CircularProgressIndicator())
+                : TabBarView(controller: _tabs, children: [
+                    _newTab(vet),
+                    _activeTab(),
+                    _doneTab(),
+                  ]),
+          ),
+        ]);
       },
     );
   }
 
   Widget _list(List<Widget> children) => RefreshIndicator(
-        onRefresh: _refresh,
+        onRefresh: _desk.refresh,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 40), children: children),
       );
 
   Widget _newTab(VetProfile? vet) {
     final t = Theme.of(context).textTheme;
-    final w = _wallet;
+    final w = _desk.wallet;
     final children = <Widget>[];
 
     if (vet == null || !vet.approved) {
@@ -269,7 +232,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
         secondary: Icon(vet.isOnline ? Icons.wifi_tethering : Icons.wifi_tethering_off,
             color: vet.isOnline ? CoopColors.leaf : context.muted),
         value: vet.isOnline,
-        onChanged: _togglingOnline ? null : _setOnline,
+        onChanged: _desk.togglingOnline ? null : _setOnline,
         title: Text(context.tr(vet.isOnline ? 'vd_online' : 'vd_offline'),
             style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(context.tr(vet.isOnline ? 'vd_online_sub' : 'vd_offline_sub')),
@@ -284,15 +247,18 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
           leading: Icon(Icons.account_balance_wallet_outlined, color: context.danger),
           title: Text(context.tr('vd_paused'), style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(context.tr('vd_paused_sub', {'balance': money(w.balance, w.currency)})),
-          trailing: TextButton(onPressed: () => _tabs.animateTo(walletTab), child: Text(context.tr('vw_topup'))),
+          trailing: TextButton(
+            onPressed: () => AppState.instance.openVetMoney(VetTabs.moneyWallet),
+            child: Text(context.tr('vw_topup')),
+          ),
         ),
       ));
     }
 
     children.add(const SizedBox(height: 14));
-    if (_loadFailed) {
+    if (_desk.loadFailed) {
       children.add(EmptyNote(icon: Icons.wifi_off, title: context.tr('mk_load_fail'), body: context.tr('mk_pull_refresh')));
-    } else if (_open.isEmpty) {
+    } else if (_desk.open.isEmpty) {
       children.add(EmptyNote(
         icon: Icons.inbox_outlined,
         title: context.tr('vd_no_new'),
@@ -301,7 +267,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
     } else {
       children.add(Text(context.tr('vd_new_heading'), style: t.titleMedium));
       children.add(const SizedBox(height: 8));
-      for (final r in _open) {
+      for (final r in _desk.open) {
         children.add(Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: _OpenCard(
@@ -318,11 +284,12 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
   }
 
   Widget _activeTab() {
-    if (_active.isEmpty) {
+    final active = _desk.active;
+    if (active.isEmpty) {
       return _list([EmptyNote(icon: Icons.assignment_outlined, title: context.tr('vd_no_active'), body: context.tr('vd_no_active_sub'))]);
     }
     return _list([
-      for (final j in _active)
+      for (final j in active)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: _JobCard(
@@ -337,10 +304,11 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
   }
 
   Widget _doneTab() {
-    if (_done.isEmpty) {
+    final done = _desk.done;
+    if (done.isEmpty) {
       return _list([EmptyNote(icon: Icons.history, title: context.tr('vd_no_done'))]);
     }
-    final completed = _done.where((j) => j.status == 'completed').toList();
+    final completed = done.where((j) => j.status == 'completed').toList();
     final earned = completed.fold<double>(0, (sum, j) => sum + (j.fee ?? 0) - (j.commission ?? 0));
     final currency = completed.isEmpty ? null : completed.first.currency;
     final t = Theme.of(context).textTheme;
@@ -365,7 +333,7 @@ class _VetDashboardScreenState extends State<VetDashboardScreen> with SingleTick
         ),
       ),
       const SizedBox(height: 12),
-      for (final j in _done)
+      for (final j in done)
         Padding(padding: const EdgeInsets.only(bottom: 10), child: _DoneCard(job: j)),
     ]);
   }
